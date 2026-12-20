@@ -2,6 +2,8 @@
 !backend/
 backend/**
 !backend/requirements.txt
+!backend/requirements-runtime.txt
+!backend/requirements-training.txt
 !backend/main.py
 !backend/engine.py
 !backend/extract.py

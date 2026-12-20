@@ -35,6 +35,8 @@ export interface AnalysisInput {
   mode: ScanMode;
   content?: string;
   consent?: boolean;
+  browser?: boolean;
+  confidence?: number;
   file?: File;
 }
 
@@ -120,6 +122,8 @@ export async function analyzeInput(input: AnalysisInput, signal?: AbortSignal): 
 
   const body = new FormData();
   body.set("mode", input.mode);
+  if (input.browser) body.set("extraction","browser");
+  if (input.confidence !== undefined) body.set("confidence",String(input.confidence));
   if (input.consent) body.set("consent", "yes");
   if (input.content) body.set("content", input.content);
   if (input.file) body.set("file", input.file, input.file.name);

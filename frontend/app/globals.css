@@ -1639,3 +1639,8 @@ summary:focus-visible {
   .report-panel button,.report-panel .report-tools {display:none!important}
   .report-panel article {break-inside:avoid}
 }
+
+.file-progress {display:grid; gap:.6rem; margin-block:1rem; font-size:.875rem; color:#c7dcff}
+.file-progress progress {width:100%; accent-color:#19dfde}
+.file-progress button {border:1px solid #426185; border-radius:.6rem; padding:.55rem; cursor:pointer; color:inherit; background:#0a1527}
+.file-progress button:hover {border-color:#19dfde}

@@ -1,4 +1,4 @@
-import logging, os
+import logging, os, ipaddress
 from fastapi.exceptions import RequestValidationError
 import subprocess, sys, json, re, math, time, uuid
 from collections import Counter
@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     groq_model: str = "openai/gpt-oss-20b"
     vt_key: str = Field('', repr=False)
     origin: str = "http://localhost:3000"
+    server_extraction: bool = True
+    railway_ingress: bool = False
+    global_rpm: int = Field(240, gt=0)
     rpm: int = Field(60, gt=0)
     spam_weight: int = Field(30, ge=0, le=100)
 
@@ -51,6 +54,9 @@ minute = 0
 @app.middleware("http")
 async def guard(request: Request, call_next):
     response = await enforce_limits(request, call_next)
+    if cfg.origin.startswith("https://"):
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
+    response.headers["X-Frame-Options"] = "DENY"
     response.headers['Cache-Control'] = 'no-store'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['Referrer-Policy'] = 'no-referrer'
@@ -59,14 +65,22 @@ async def guard(request: Request, call_next):
 async def enforce_limits(request, call_next):
     global minute
     if request.method == "POST":
-        limit = 10600000 if request.headers.get("content-type","").startswith("multipart/form-data") else 65536
+        multipart = request.headers.get("content-type","").lower().startswith("multipart/form-data")
+        limit = (10600000 if cfg.server_extraction else 530000) if multipart else 65536
         now = int(time.monotonic()/60)
         if now != minute:
             counts.clear()
             minute = now
         key = request.client.host if request.client else "unknown"
-        counts[key] += 1
-        if counts[key] > cfg.rpm:
+        if cfg.railway_ingress:
+            try:
+                key = str(ipaddress.ip_address(request.headers.get("x-real-ip","")))
+            except ValueError:
+                pass
+        counts[None] += 1
+        if counts[None] <= cfg.global_rpm:
+            counts[key] += 1
+        if counts[None] > cfg.global_rpm or counts[key] > cfg.rpm:
             return JSONResponse({"detail":"Rate limit exceeded"},429,headers={"Retry-After":str(60-int(time.monotonic())%60)})
         size = request.headers.get("content-length","")
         if not size.isdecimal() or len(size)>8 or int(size)>limit:
@@ -134,7 +148,7 @@ def analyze(mode: str, content: str, consent: bool=False):
 @app.post("/api/v1/scan/screenshot")
 @app.post("/api/v1/scan/document")
 async def submit(request: Request):
-    async with request.form(max_files=1,max_fields=3) as form:
+    async with request.form(max_files=1,max_fields=4) as form:
         mode = {"document":"pdf","screenshot":"screenshot"}.get(request.url.path.split("/")[-1], form.get("mode"))
         if mode=="email" and "file" in form:
             file=form["file"]
@@ -150,6 +164,18 @@ async def submit(request: Request):
         if mode not in ("pdf","screenshot"):
             from starlette.concurrency import run_in_threadpool
             return await run_in_threadpool(analyze,mode,form.get("content"),form.get("consent")=="yes")
+        if form.get("extraction") == "browser":
+            if "file" in form:
+                raise HTTPException(422,"Unexpected file")
+            try:
+                confidence = float(form["confidence"]) if "confidence" in form else None
+                if (mode=="screenshot" and confidence is None) or (confidence is not None and not 0 <= confidence <= 1):
+                    raise ValueError
+            except (TypeError, ValueError):
+                raise HTTPException(422,"Invalid OCR confidence") from None
+            return file_report(mode,form.get("content"),confidence,time.perf_counter(),"browser")
+        if not cfg.server_extraction:
+            raise HTTPException(422,"Extract files in the browser")
         file = form.get("file")
         allowed = ["application/pdf"] if mode=="pdf" else ["image/png","image/jpeg","image/webp"]
         if getattr(file,"content_type",None) not in allowed or file.size>10485760:
@@ -179,7 +205,11 @@ def extract_report(mode: str, mime: str, data: bytes):
         raise HTTPException(504,"Extraction timed out")
     except (ValueError,subprocess.CalledProcessError):
         raise HTTPException(422,"Unreadable, encrypted or unsupported file")
+    return file_report(mode,text,confidence,start,"server")
+
+def file_report(mode, text, confidence, start, source):
     report = analyze("email",text)
+    report["extractionSource"] = source
     report.update(scanType=mode,extractedText=text,ocrConfidence=confidence,
                   processingMs=round((time.perf_counter()-start)*1000,2))
     for name in (["pdf"] if mode=="pdf" else []) + (["ocr"] if confidence is not None else []):

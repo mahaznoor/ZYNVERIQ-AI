@@ -3,11 +3,18 @@ import { test, expect } from "@playwright/test";
 const samples = ["Share your password","sample.png","https://bit.ly/example","Send your OTP","sample.pdf","Pay a registration fee"];
 for (const [i,value] of samples.entries()) {
   test("scan "+i, async ({page})=>{
-    await page.route("**/api/v1/analyze", route => route.continue({url:"http://127.0.0.1:8157/api/v1/analyze"}));
+    await page.route("**/api/v1/analyze", route => {
+      if ([1,4].includes(i)) {
+        const payload=route.request().postDataBuffer()?.toString();
+        expect(payload).not.toContain('filename=');
+        expect(payload).toContain('name="extraction"');
+      }
+      return route.continue({url:"http://127.0.0.1:8157/api/v1/analyze"});
+    });
     await page.route("**/api/v1/assistant/chat", route => route.continue({url:"http://127.0.0.1:8157/api/v1/assistant/chat"}));
     const navigation=await page.goto("/#scanner");
     expect(navigation?.headers()["content-security-policy"]).toContain("frame-ancestors");
-    expect(navigation?.headers()["content-security-policy"]).toContain("script-src 'self' 'nonce-");
+    expect(navigation?.headers()["content-security-policy"]).toContain("script-src 'self' 'wasm-unsafe-eval' 'nonce-");
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
     if(i===0) {
       await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
@@ -18,6 +25,11 @@ for (const [i,value] of samples.entries()) {
     else await page.locator(".scanner-input,.scanner-textarea").fill(value);
     await page.locator(".scan-button").click();
     await expect(page.locator(".report-summary-text")).toHaveText(/[1-9] indicators?/,{timeout:35000});
+    if ([1,4].includes(i)) {
+      const panel=page.locator(".report-panel");
+      await expect(panel).toContainText("OCR confidence");
+      await expect(panel.locator("details p")).toHaveText("Share your password");
+    }
     if (i===2) {
       const panel = page.locator(".domain-reputation");
       for (const name of ["VirusTotal","URLhaus","Verisign RDAP"]) await expect(panel).toContainText(name);
@@ -37,6 +49,9 @@ for (const [i,value] of samples.entries()) {
       await page.getByLabel("Security question").fill("verify recruiter");
       await page.getByRole("button",{name:"Ask",exact:true}).click();
       await expect(page.locator(".advisor a")).toBeVisible();
+      const json=page.waitForEvent("download");
+      await page.getByText("Export JSON").click();
+      expect((await json).suggestedFilename()).toContain(".json");
       const download=page.waitForEvent("download");
       await page.getByText("Export CSV").click();
       expect((await download).suggestedFilename()).toContain(".csv");
@@ -91,3 +106,35 @@ if (process.env.LIVE_PROVIDERS === "1") {
     await expect(page.locator(".advisor a")).toBeVisible();
   });
 }
+
+test("mobile browser extraction, cancellation and invalid files", async ({browser})=>{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  let requests=0;
+  await page.route("**/api/v1/analyze", route=>{
+    requests++;
+    return route.continue({url:"http://127.0.0.1:8157/api/v1/analyze"});
+  });
+  await page.goto("/#scanner");
+  const upload=page.locator('#scanner input[type=file]');
+  await page.locator(".mode-tab").nth(1).click();
+  await upload.setInputFiles("fixtures/sample.png");
+  await page.locator(".scan-button").click();
+  await page.getByRole("button",{name:"Cancel scan"}).click();
+  await expect(page.locator(".scan-button")).toBeEnabled();
+  expect(requests).toBe(0);
+  for(const [index,name] of [[1,"sample.png"],[4,"sample.pdf"],[4,"embedded.pdf"]] as const){
+    await page.locator(".mode-tab").nth(index).click();
+    await upload.setInputFiles("fixtures/"+name);
+    const start=Date.now();
+    await page.locator(".scan-button").click();
+    const result=page.locator(".report-panel details p");
+    await expect(result).toHaveText("Share your password",{timeout:45000});
+    console.log("Mobile emulation",name,Date.now()-start,"ms");
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  }
+  await upload.setInputFiles({name:"bad.pdf",mimeType:"application/pdf",buffer:Buffer.from("broken")});
+  await page.locator(".scan-button").click();
+  await expect(page.locator("#scanner").getByRole("alert")).toContainText("Unable to read");
+  expect(requests).toBe(3);
+  await page.close();
+});

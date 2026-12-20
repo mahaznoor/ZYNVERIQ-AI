@@ -1,12 +1,20 @@
 # Hosting and release checklist
 
+## Free hosting assessment
+
+The default hosted profile runs browser extraction. [Render Free](https://render.com/docs/compute-plans) offers 512 MB and 0.1 CPU. [Railway Free](https://docs.railway.com/pricing/plans) offers 0.5 GB and 1 vCPU. [Railway usage](https://docs.railway.com/pricing/free-plan) stops when the monthly allowance runs out. A temporary higher trial limit cannot establish a sustainable fit.
+
+On Windows, the Python process after importing the API used 153 MiB RSS. Sampling that process and its children every 40 ms during process_file calls measured 610 MiB for the synthetic scanned PDF and 818 MiB for the PDF and PNG together. Both scans completed. Summed RSS can count shared pages twice. These samples do not measure Linux cgroup memory, full HTTP overhead or worst-case uploads. The existing two-slot service lacks demonstrated headroom on either free tier.
+
+The root Dockerfile uses a training stage and a separate minimal runtime. PDF.js and Tesseract.js assets are copied during npm run build. Only text, mode, extraction source and confidence are sent for browser file scans. Use Dockerfile.full for optional server OCR. The Free profile uses one API worker, a 530,000-byte multipart cap for EML, and 65,536 bytes for JSON. Set RAILWAY_INGRESS=true only behind Railway ingress with a trusted X-Real-IP. GLOBAL_RPM bounds aggregate requests even across client addresses. New Railway accounts can have a time-limited trial grant. Check the Free plan and redeploy when that grant ends. Do not enable billing.
+
 ## Web frontend
 
 Use the frontend directory as the Vercel project root with the Next.js preset, npm ci and npm run build. Use a supported Node 22 release at least 22.18. Set NEXT_PUBLIC_API_BASE_URL to the HTTPS API origin before building. Keep credentials exclusively on the backend. Nonce-based CSP requires dynamic rendering. [Vercel Hobby](https://vercel.com/pricing) is for personal, non-commercial use. Review eligibility before enabling it.
 
 ## Python API
 
-Use the repository root as Docker context and Dockerfile as the build file. Route to container port 8000, keep one Uvicorn process and start with at least 2 GiB memory. Add ORIGIN with the exact HTTPS frontend origin and inject provider keys as runtime secrets. Enable RDAP only if desired. Check /api/v1/ready for both rules and sms set to true. The root build fails if the UCI archive changes or the expected evaluation matrices differ. The archive and training environment stay outside the final image.
+Use the repository root as Docker context and Dockerfile as the build file. Route to container port 8000, keep one Uvicorn process and use the lean image for the 512 MB target. Add ORIGIN with the exact HTTPS frontend origin and inject provider keys as runtime secrets. Enable RDAP only if desired. Check /api/v1/ready for both rules and sms set to true. The root build fails if the UCI archive changes or the expected evaluation matrices differ. The archive and training environment stay outside the final image.
 
 | Option | Published limits or price | Fit |
 |---|---|---|

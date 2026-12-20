@@ -7,3 +7,5 @@ fixtures_browser.py
 benchmark.py
 check_providers.py
 check_release.py
+check_lean.py
+.release-check/

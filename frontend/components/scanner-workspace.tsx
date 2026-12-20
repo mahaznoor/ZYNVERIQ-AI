@@ -288,6 +288,8 @@ export default function ScannerWorkspace() {
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [progress,setProgress]=useState({label:"Preparing file",percent:0});
+  const browser = process.env.NEXT_PUBLIC_EXTRACTION_MODE !== "server";
   const [isLoading, setIsLoading] = useState(false);
   const [report, setReport] = useState<InvestigationReport | null>(null);
   const [status, setStatus] = useState<{ message: string; kind: "error" | "success" } | null>(
@@ -382,13 +384,21 @@ export default function ScannerWorkspace() {
     pending.current?.abort();
     const request = new AbortController();
     pending.current = request;
+    setProgress({label:"Preparing file",percent:0});
     setIsLoading(true);
+    const consent = mode==="website" && new FormData(event.currentTarget).has("consent");
     try {
+      const local = browser && file && (mode==="screenshot" || mode==="pdf")
+        ? await (await import("../lib/extract")).extract(file,mode,lang,request.signal,
+            (label,percent)=>setProgress({label,percent}))
+        : undefined;
+      request.signal.throwIfAborted();
+      if (local) setProgress({label:"Analyzing text",percent:100});
       const nextReport = await analyzeInput({
         mode,
-        consent: mode === "website" && new FormData(event.currentTarget).has("consent"),
-        file: file ?? undefined,
-        content: isFileMode ? undefined : content.trim(),
+        consent, browser:!!local, confidence:local?.confidence,
+        file: local ? undefined : file ?? undefined,
+        content: local?.content ?? (isFileMode ? undefined : content.trim()),
       }, request.signal);
       if (request.signal.aborted) return;
       setReport(nextReport);
@@ -602,6 +612,14 @@ export default function ScannerWorkspace() {
                     {notice?.consent ?? "Share only the hostname with VirusTotal, URLhaus and Verisign RDAP for a reputation check if configured."}
                   </label>
                 )}
+                {browser && isFileMode && <p className="mode-note">This device reads the file. Only extracted text and OCR confidence go to the API.</p>}
+                {isLoading && isFileMode && <div className="file-progress">
+                  {browser && <>
+                    <span role="status">{progress.label} {progress.percent}%</span>
+                    <progress aria-label="File extraction" value={progress.percent} max={100} />
+                  </>}
+                  <button type="button" onClick={cancelScan}>Cancel scan</button>
+                </div>}
                 <button className="scan-button" type="submit" disabled={isLoading}>
                   <span className="scan-button-inner">
                     {isLoading ? (

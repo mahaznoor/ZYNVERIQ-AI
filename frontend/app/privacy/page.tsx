@@ -29,7 +29,7 @@ export default function PrivacyPage() {
 
           <h2>When an analysis API is configured</h2>
           <p>
-            Submitting sends the selected text or file to the API address
+            In browser extraction mode, screenshots and PDFs are read on this device. Submitting sends extracted text and OCR confidence to the API. In server extraction mode, the API receives those files. Other scans send the selected text or EML file to the API address
             configured by the operator. The local API processes uploads temporarily and keeps no submission database. Hosting operators may have separate logging policies. Website checks can share the hostname with configured VirusTotal, URLhaus and Verisign RDAP services only if you opt in and the operator has enabled the service. RDAP requires no key. The assistant sends your question to the API. Optional Groq ranking receives only predefined topic identifiers.
           </p>
 

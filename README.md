@@ -16,6 +16,8 @@ A no-login investigation workspace for messages, screenshots, URLs, emails, PDFs
 | PDF | Embedded text or OCR for scanned pages |
 | Job offer | Recruitment warnings such as advance fees |
 
+Screenshots and PDF files are processed on your device by default. PDF.js reads embedded text, and Tesseract.js workers handle screenshots and scanned pages. Choose the matching scanner language before submitting. Review the extracted text, which is sent to the API with the mode and optional OCR confidence. EML imports still send the email file. To use server extraction, build the web client with NEXT_PUBLIC_EXTRACTION_MODE=server and use Dockerfile.full or a full local Python installation.
+
 The scanner never opens submitted URLs. The security assistant retrieves cited guidance locally and can use Groq to rank fixed topic IDs. Reports stay in page memory unless you export JSON, CSV or a PDF. Check the extracted text before acting, especially for Arabic, Hindi and Urdu.
 
 ![Investigation report for a synthetic password request](docs/report.png)
@@ -134,7 +136,7 @@ Compose binds to loopback. The Linux daemon was unavailable during local checks.
 For Vercel select frontend as the Next.js root and set NEXT_PUBLIC_API_BASE_URL to the public HTTPS API origin **before building**. Backend is a separate long-running Python container with port 8000 and readiness path /api/v1/ready. For a private production-style host behind an HTTPS reverse proxy:
 
     docker build -t zynveriq-api .
-    docker run --rm --name zynveriq-api --memory 2g -p 127.0.0.1:8000:8000 --env-file backend/.env zynveriq-api
+    docker run --rm --name zynveriq-api --memory 512000000 --memory-swap 512000000 -p 127.0.0.1:8000:8000 --env-file backend/.env -e SERVER_EXTRACTION=false zynveriq-api
 
 Create backend/.env from backend/.env.example first. Set ORIGIN to the exact HTTPS web origin without a trailing slash. Terminate TLS at the proxy, redirect HTTP, set request limits and per-client quotas there, disable request body logging and configure a timeout longer than 24 seconds. Verify proxy identity and rate limits before exposing traffic. No public deployment has been performed.
 
