@@ -1,0 +1,1 @@
+﻿Preserve user edits. Follow frontend/AGENTS.md. Never persist submissions, fetch submitted links, expose keys or publish without approval. Run backend pytest and frontend lint, tsc and build. Update docs after each gate.

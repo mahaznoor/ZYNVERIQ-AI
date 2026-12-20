@@ -1,0 +1,46 @@
+name: Checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject tracked environment and private key files
+        run: |
+          if git ls-files | grep -Ei '(^|/)\.env[^/]*$|\.(key|pem)$' | grep -Ev '(^|/)\.env\.example$' > /dev/null; then
+            echo "Remove sensitive files from the Git index before proceeding."
+            exit 1
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r backend/requirements.txt
+      - name: Rebuild and verify SMS classifier
+        run: |
+          python machine_learning/train.py --download --output-dir .release-check
+          python machine_learning/verify.py .release-check
+          cp .release-check/svm-model.json backend/
+      - run: python -m pytest -q
+        working-directory: backend
+      - run: python backend/fixtures_browser.py
+      - run: npm ci && npm run lint && npx tsc --noEmit && npm run build
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium && npx playwright test
+        working-directory: frontend
+      - run: npm audit --audit-level=high
+        working-directory: frontend
+      - run: pipx run pip-audit --no-deps --disable-pip -r backend/requirements.txt
+      - run: docker compose config --quiet
+      - run: docker compose up --build --wait --wait-timeout 180
+      - run: |
+          curl -fsS http://127.0.0.1:8000/api/v1/ready | python -c "import json,sys; assert json.load(sys.stdin)['sms']"
+          curl -fsS http://127.0.0.1:3000/ > /dev/null
+      - if: always()
+        run: docker compose down

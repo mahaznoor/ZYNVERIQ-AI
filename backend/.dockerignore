@@ -1,0 +1,9 @@
+﻿*
+!*.py
+!requirements.txt
+!svm-model.json
+test_*.py
+fixtures_browser.py
+benchmark.py
+check_providers.py
+check_release.py

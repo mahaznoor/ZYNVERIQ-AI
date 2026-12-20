@@ -1,0 +1,17 @@
+**
+!backend/
+backend/**
+!backend/requirements.txt
+!backend/main.py
+!backend/engine.py
+!backend/extract.py
+!backend/guidance.py
+!backend/intel.py
+!backend/languages.py
+!backend/reputation.py
+!machine_learning/
+machine_learning/**
+!machine_learning/train.py
+!machine_learning/metrics.json
+!machine_learning/ATTRIBUTION.md
+!machine_learning/verify.py
