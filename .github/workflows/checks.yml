@@ -41,7 +41,7 @@ jobs:
         run: |
           docker build -t zynveriq-lean .
           docker run --name lean --memory=512000000 --memory-swap=512000000 --cpus=1 -p 127.0.0.1:8160:8000 -e RPM=26 -d zynveriq-lean
-          python backend/check_lean.py
+          python backend/check_lean.py || { docker logs lean; exit 1; }
           docker exec lean cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.peak
           docker inspect --format '{{.State.OOMKilled}}' lean | grep -x false
           docker rm -f lean

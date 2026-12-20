@@ -10,7 +10,7 @@ with httpx.Client(base_url="http://127.0.0.1:8160",trust_env=False,timeout=15) a
             response.raise_for_status()
             assert response.json()["sms"] and response.json()["rules"]
             break
-        except httpx.ConnectError:
+        except httpx.TransportError:
             if i==39:
                 raise
             sleep(.5)
