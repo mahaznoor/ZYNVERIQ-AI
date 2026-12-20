@@ -29,7 +29,7 @@ One Windows run measured 0.0122 ms mean classifier latency over 1,000 short inpu
 ## Operational finding
 A model change at the provider can leave the assistant answering locally even when the API key works. A synthetic question spanning three categories exposed this behavior. The replacement model returned a permitted topic, and the application supplied the citation locally. Default browser tests disable external services. An opt-in browser test verifies live Groq selection, citations and the three hostname providers. The synthetic host returned zero VirusTotal malicious votes and six URLhaus records. The report keeps each observation separate because provider scope and timing differ.
 
-A separate Edge diagnostic rendered a single password request per language. Only English matched exactly. Text entry remains the preferred path for the other scripts. See [current evidence](PROJECT_STATUS.md).
+The older server OCR matched only English on four synthetic phrases. The hosted browser workers matched all four in one Edge run using the corresponding language packs. Text entry remains the preferred path for the other scripts. See [current evidence](PROJECT_STATUS.md).
 
 ## Outstanding work
-Verify container builds, remote CI, full accessibility and production quota behavior. Translate the remaining page copy and obtain independent native-language evaluations. Run a realistic HTTP load test before setting a service-level target.
+Conduct manual accessibility testing and assess long-term usage under free quotas. Translate the remaining page copy and obtain independent native-language evaluations. Run a realistic HTTP load test before setting a service-level target.

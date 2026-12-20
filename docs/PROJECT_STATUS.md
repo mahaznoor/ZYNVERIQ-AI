@@ -1,8 +1,26 @@
-# ZYNVERIQ AI · current local status
+# ZYNVERIQ AI release status
 
-Run and reproduce from [README](../README.md). See [API contract](API.md), [security policy](../SECURITY.md) and [portfolio](PORTFOLIO_CASE_STUDY.md). Local publication preparation only. Hosted CI, Linux image execution and public deployment remain unverified. See [hosting options](HOSTING.md).
+## Public demo, 21 December 2026
 
-## Publication checks
+[Open the website](https://zynveriq-ai.vercel.app) or check [API readiness](https://api-production-81a5f830.up.railway.app/api/v1/ready). [Linux CI](https://github.com/mahaznoor/ZYNVERIQ-AI/actions/runs/50667494591) passed for application revision 34fe9b0. The API uses the same runtime code from 18b232f. The later change only retries the CI readiness probe during container startup.
+
+| Scope | Observed result |
+|---|---|
+| Public Edge session | All six modes returned HTTP 200 with findings. Verified JSON and CSV downloads and report PDF generation. No uncaught page errors. |
+| Providers | Groq selection and FTC citation confirmed. VirusTotal, URLhaus and Verisign RDAP each returned available for the consented example.com lookup. |
+| Browser extraction | PNG and scanned PDF sent extracted text without file parts. Mobile emulation at 390 px took 2.62 s for PNG, 1.95 s for scanned PDF and 0.993 s for embedded text from submit to report. Each reproduced the English fixture. |
+| Language samples | One rendered request per script matched exactly in English, Urdu, Hindi and Arabic using the matching scanner language. This small probe cannot establish general accuracy. |
+| Layout | No horizontal overflow at 360, 390 and 1280 px. No physical phone test or manual screen reader audit. |
+| Transport | Both origins redirected HTTP to HTTPS. HSTS and nosniff observed. Web CSP nonce changed between requests. CORS allowed the frontend and rejected a foreign preflight. The HTML and nine initial browser bundles had zero exact credential matches. |
+| API guards | Oversized JSON returned 413. Request 61 returned 429 with Retry-After and no-store. Limits are per process. |
+| Memory | Linux CI measured 52,940,800 bytes peak under a 512,000,000-byte cap with swap disabled. Railway reported a 500,000,000-byte service limit and one vCPU. Sampled production usage reached about 89 MB during initial checks. Measurements are workload-specific. |
+| Tests | 31 backend tests, 9 local Edge tests with live providers, lint, TypeScript, production build, dependency audits, Linux browser tests and both Docker profiles passed. |
+
+Railway was provisioned with a new account's no-cost trial allowance, no subscription, one replica and idle sleep. When the grant ends or runs out, select Free and redeploy if required. Vercel Hobby is for personal non-commercial use. No uptime guarantee. See the [hosting guide](HOSTING.md).
+
+## Prior local release history
+
+
 
 A fresh UCI download passed the pinned hash check. Isolated training reproduced all three confusion matrices and produced the same SVM file byte for byte on Windows. Linux builds verify matrices and model structure. The release Dockerfile trains in a separate stage. The revised workflow passed actionlint 1.7.12. Compose configuration, ESLint, TypeScript, Next production build and 25 backend tests passed again. Browser results below are from the preceding release validation.
 

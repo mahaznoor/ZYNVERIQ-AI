@@ -1,4 +1,8 @@
 ﻿# ZYNVERIQ AI
+**[Open ZYNVERIQ AI](https://zynveriq-ai.vercel.app)** &nbsp;|&nbsp; [API readiness](https://api-production-81a5f830.up.railway.app/api/v1/ready) &nbsp;|&nbsp; [Release verification](docs/PROJECT_STATUS.md)
+
+This public demo runs on Vercel Hobby and a Railway service capped at 500 MB and one vCPU. Free hosting can sleep or stop when credits expire. Use synthetic examples and leave out sensitive details.
+
 **Verify Beyond Trust.** Developed by Muhammad Mahaz Noor.
 
 A no-login investigation workspace for messages, screenshots, URLs, emails, PDFs and job offers. The service highlights evidence for human review. A low score cannot establish safety or authenticate a document.
@@ -73,7 +77,9 @@ See [current results](docs/PROJECT_STATUS.md), [architecture and deployment](doc
 ```mermaid
 flowchart LR
   Browser[Next.js scanner and tab memory] --> API[FastAPI validation and limits]
-  API --> Files[Bounded extraction subprocesses]
+  Browser --> Local[PDF.js and Tesseract.js workers]
+  Local -->|Extracted text| API
+  API --> Files[Optional server extraction]
   Files --> Rules[Local evidence rules]
   API --> Rules
   API --> SMS[Optional TF-IDF and linear SVM]
@@ -131,14 +137,14 @@ From the repository root, create backend/.env from backend/.env.example only if 
     docker compose ps
     docker compose down
 
-Compose binds to loopback. The Linux daemon was unavailable during local checks. CI and image builds still require verification. The root Dockerfile trains from a verified UCI download during build. It checks the data split and confusion matrices, then copies the model and attribution into the runtime image. Build networking must reach UCI, Debian and PyPI. The backend-only Dockerfile remains a local option for prebuilt weights.
+Compose binds to loopback. Linux CI checks both the full Compose deployment and the browser-only API under a hard 512 MB memory limit. The root Dockerfile trains from a verified UCI download during build. It checks the data split and confusion matrices, then copies the model and attribution into the runtime image. Build networking must reach UCI, Debian and PyPI. The backend-only Dockerfile remains a local option for prebuilt weights.
 
 For Vercel select frontend as the Next.js root and set NEXT_PUBLIC_API_BASE_URL to the public HTTPS API origin **before building**. Backend is a separate long-running Python container with port 8000 and readiness path /api/v1/ready. For a private production-style host behind an HTTPS reverse proxy:
 
     docker build -t zynveriq-api .
     docker run --rm --name zynveriq-api --memory 512000000 --memory-swap 512000000 -p 127.0.0.1:8000:8000 --env-file backend/.env -e SERVER_EXTRACTION=false zynveriq-api
 
-Create backend/.env from backend/.env.example first. Set ORIGIN to the exact HTTPS web origin without a trailing slash. Terminate TLS at the proxy, redirect HTTP, set request limits and per-client quotas there, disable request body logging and configure a timeout longer than 24 seconds. Verify proxy identity and rate limits before exposing traffic. No public deployment has been performed.
+Create backend/.env from backend/.env.example first. Set ORIGIN to the exact HTTPS web origin without a trailing slash. Terminate TLS at the proxy, redirect HTTP, set request limits and per-client quotas there, disable request body logging and configure a timeout longer than 24 seconds. Verify proxy identity and rate limits before exposing traffic.
 
 See [hosting options and memory limits](docs/HOSTING.md) before choosing a plan.
 
@@ -147,6 +153,10 @@ See [hosting options and memory limits](docs/HOSTING.md) before choosing a plan.
 |---|---|
 | NEXT_PUBLIC_API_BASE_URL | Public API origin for frontend build and CSP |
 | ORIGIN | Single allowed frontend origin |
+| NEXT_PUBLIC_EXTRACTION_MODE | browser by default, or server for the full API |
+| SERVER_EXTRACTION | false for the lean image, true for the optional full installation |
+| RAILWAY_INGRESS | Trust X-Real-IP only at Railway ingress |
+| GLOBAL_RPM | Single-process POST ceiling across clients, default 240 |
 | RPM | Per-process requests per client per minute, default 60 |
 | SPAM_WEIGHT | SMS signal points, default 30 |
 | VT_KEY, URLHAUS_KEY | Optional server-only domain service keys |

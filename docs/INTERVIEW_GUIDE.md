@@ -14,7 +14,7 @@
 
 **What would you change at scale?** Isolate extraction in a resource-limited worker pool, use gateway quotas across replicas and measure queue latency, memory peaks and timeouts without storing submissions.
 
-**What has actually shipped?** Local implementation and tests. Live Groq, VirusTotal, URLhaus and RDAP checks passed in the API and browser. Docker runtime, hosted CI and deployment still need verification.
+**What has actually shipped?** The [public demo](https://zynveriq-ai.vercel.app) runs on Vercel and Railway. All six modes and the live integrations passed browser checks. Linux CI checked both container profiles.
 
 **How did you detect a silent fallback?** A valid HTTP response from the assistant can come entirely from local retrieval. A synthetic multi-topic question initially led to a provider 404. Checking the model list, selecting a supported model and asserting the returned engine and citation distinguished live ranking from local fallback.
 

@@ -27,9 +27,9 @@ Prices can change. Check current terms, taxes, bandwidth and provider quotas bef
 
 Local Windows measurements for synthetic fixtures reached 410 MiB for PNG and 424 MiB for a scanned PDF in the extraction process tree alone. Two simultaneous jobs could approach 848 MiB before FastAPI, Python ML libraries, model weights, request buffers and the OS. These are samples, not upper bounds. Model training runs at build time and needs separate build memory. Rehearse a clean Linux build and monitor full container peak memory for two concurrent requests, ten-page PDFs and cold starts. Keep the project local if there is no hosting budget.
 
-## Before publication
+## Future releases
 
 1. Check the staged file list and run backend/check_release.py with local secrets and a fresh frontend build. Never upload environment files or the training archive.
 2. Review the project license, PyMuPDF obligations, OCR redistribution and third-party API usage terms. [SMS attribution](../machine_learning/ATTRIBUTION.md) applies to the dataset.
-3. After push authorization, verify GitHub Actions and both Docker health checks. Keep deployments separate from CI. Disable automatic deploys before connecting a hosting provider if releases require manual approval.
-4. After staging authorization, validate ingress limits, TLS, CORS, logging, provider quotas and rollback using the [runbook](ARCHITECTURE.md). Obtain separate approval before public release.
+3. Verify GitHub Actions and both Docker health checks. Keep deployments separate from CI. Disable automatic deploys before connecting a hosting provider if releases require manual approval.
+4. After staging authorization, validate ingress limits, TLS, CORS, logging, provider quotas and rollback using the [runbook](ARCHITECTURE.md). Verify the production alias and readiness endpoint after promotion.

@@ -6,10 +6,12 @@ Base prefix /api/v1. All submissions require a content length. No login. Avoid s
 | GET | /health or /ready | None. Returns rules and SMS availability |
 | POST | /analyze | Multipart mode plus content or file. Optional consent=yes for website |
 | POST | /scan/text, /scan/job, /scan/email, /scan/url | JSON content string and optional boolean consent |
-| POST | /scan/screenshot, /scan/document | Multipart file |
+| POST | /scan/screenshot, /scan/document | Multipart file on full installations, or browser extraction fields |
 | POST | /assistant/chat, /report/explain | JSON question, optional categories array |
 
-Modes are text, job-offer, website, email, screenshot and pdf. Use email mode and file for EML. PNG, JPEG, WebP and PDF uploads are limited to 10 MiB. EML accepts 500 KiB. Text and extracted content accept up to 12000 characters. JSON limit is 65536 bytes. Multipart limit is 10600000 bytes including framing.
+Modes are text, job-offer, website, email, screenshot and pdf. Use email mode and file for EML. PNG, JPEG, WebP and PDF uploads are limited to 10 MiB. EML accepts 500 KiB. Text and extracted content accept up to 12000 characters. JSON limit is 65536 bytes. Multipart including framing is limited to 530,000 bytes in the public profile or 10,600,000 with server extraction.
+
+For screenshot and PDF browser scans, submit mode, extraction=browser and content. Add confidence between 0 and 1 for OCR. It is required for screenshots. The report includes extractionSource=browser. Extracted text and confidence are untrusted client input. The hosted API rejects direct PDF and screenshot uploads. EML upload remains available.
 
     Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/scan/text -ContentType application/json -Body '{"content":"Share your password"}'
     curl.exe -F mode=email -F "file=@sample.eml;type=message/rfc822" http://127.0.0.1:8000/api/v1/analyze
